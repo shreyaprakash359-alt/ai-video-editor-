@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Video Editor</title>
+  <style>
+    :root { --bg: #262624; --side: #1b1b1a; --card: #30302e; --line: #3d3d3a; --text: #ececec; --muted: #9b9a94; --accent: #d97757; }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body { font-family: Arial, sans-serif; background: var(--bg); color: var(--text); }
+    .hidden { display: none !important; }
+    button { font-family: inherit; cursor: pointer; }
+
+    /* login */
+    .login { min-height: 100%; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .login .box { background: var(--card); border-radius: 16px; padding: 28px; width: 100%; max-width: 380px; }
+    .login input { width: 100%; padding: 12px; margin-top: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: 16px; }
+    .login button { margin: 14px 8px 0 0; padding: 10px 18px; border: none; border-radius: 10px; background: var(--accent); color: #fff; font-weight: bold; font-size: 15px; }
+    #authMsg { color: #fbbf24; margin-top: 12px; min-height: 20px; }
+
+    /* layout */
+    #app { display: flex; height: 100%; }
+    aside { width: 270px; background: var(--side); display: flex; flex-direction: column; padding: 14px 10px; flex-shrink: 0; }
+    .brand { font-size: 18px; font-weight: bold; padding: 6px 10px 14px; }
+    .nav { display: block; width: 100%; text-align: left; background: none; border: none; color: var(--text); font-size: 15px; padding: 10px; border-radius: 10px; text-decoration: none; }
+    .nav:hover { background: #2a2a28; }
+    #searchBox { width: 100%; padding: 9px 10px; margin: 4px 0 6px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: 14px; }
+    .sect { color: var(--muted); font-size: 12px; padding: 14px 10px 6px; }
+    #recents { flex: 1; overflow-y: auto; }
+    .ritem { display: flex; align-items: center; justify-content: space-between; padding: 9px 10px; border-radius: 10px; cursor: pointer; font-size: 14px; gap: 6px; }
+    .ritem:hover, .ritem.active { background: #2a2a28; }
+    .ritem span.t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+    .ritem button { background: none; border: none; color: var(--muted); font-size: 14px; visibility: hidden; padding: 0 4px; }
+    .ritem:hover button { visibility: visible; }
+    .me { border-top: 1px solid var(--line); padding: 12px 8px 0; font-size: 13px; color: var(--muted); }
+    .me button { margin-top: 8px; background: none; border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 6px 12px; }
+
+    main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    header { display: flex; align-items: center; justify-content: space-between; padding: 12px 18px; gap: 10px; }
+    #menuBtn { display: none; background: none; border: none; color: var(--text); font-size: 22px; }
+    #banner { background: #3b2f1f; color: #fbbf24; text-align: center; padding: 8px 14px; font-size: 14px; }
+    #helpView { flex: 1; overflow-y: auto; padding: 10px 18px 30px; }
+    .sm { color: var(--muted); font-size: 13px; }
+    .hcard { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-top: 12px; }
+    .hcard input, .hcard textarea { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: 15px; margin-top: 8px; font-family: inherit; }
+    .hbtn { margin-top: 10px; margin-right: 8px; background: var(--accent); color: #fff; border: none; border-radius: 10px; padding: 9px 16px; font-weight: bold; }
+    .tk { cursor: pointer; }
+    .tk:hover { border-color: var(--accent); }
+    .spill { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 12px; margin-left: 6px; background: #444; }
+    .spill.open { background: #7c5a1b; } .spill.answered { background: #1f5a36; }
+    .tm { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--card); white-space: pre-wrap; word-break: break-word; }
+    .tm.staff { background: #1f3a2c; } .tm.system { font-style: italic; color: var(--muted); }
+    #title { font-size: 15px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #planPill { color: var(--text); font-size: 13px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; text-decoration: none; white-space: nowrap; }
+    #planPill:hover { border-color: var(--accent); }
+
+    #chat { flex: 1; overflow-y: auto; padding: 10px 18px 20px; }
+    .col { max-width: 760px; margin: 0 auto; }
+    #empty { text-align: center; margin-top: 12vh; }
+    #empty h2 { font-size: 30px; font-weight: normal; margin: 0 0 8px; }
+    #empty p { color: var(--muted); margin: 0 0 20px; }
+    .chips button { margin: 4px; background: var(--card); border: 1px solid var(--line); color: var(--text); border-radius: 999px; padding: 8px 14px; font-size: 14px; }
+    .chips button:hover { border-color: var(--accent); }
+
+    .msg { margin: 18px 0; display: flex; }
+    .msg.user { justify-content: flex-end; }
+    .bubble { max-width: 88%; padding: 12px 16px; border-radius: 16px; line-height: 1.5; word-break: break-word; white-space: pre-wrap; }
+    .user .bubble { background: var(--card); }
+    .ai .bubble { background: none; padding-left: 0; white-space: pre-wrap; }
+    .bubble video { display: block; width: 100%; max-width: 480px; max-height: 360px; border-radius: 12px; background: #000; margin-top: 10px; }
+    .bubble a.dl { display: inline-block; margin-top: 10px; margin-right: 8px; background: var(--accent); color: #fff; padding: 8px 14px; border-radius: 10px; text-decoration: none; font-weight: bold; font-size: 14px; }
+    .bubble .sm { color: var(--muted); font-size: 13px; }
+
+    #composerWrap { padding: 0 18px 16px; }
+    #composer { max-width: 760px; margin: 0 auto; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 10px 12px; }
+    #attachChip { font-size: 13px; color: var(--muted); padding: 4px 6px 8px; }
+    #attachChip button { background: none; border: none; color: var(--muted); }
+    #promptBox { width: 100%; background: none; border: none; outline: none; color: var(--text); font-size: 16px; resize: none; font-family: inherit; max-height: 160px; min-height: 28px; padding: 4px 6px; }
+    .crow { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
+    #attachBtn { background: none; border: 1px solid var(--line); color: var(--text); border-radius: 10px; width: 36px; height: 36px; font-size: 20px; }
+    #sendBtn { background: var(--accent); border: none; color: #fff; border-radius: 10px; width: 36px; height: 36px; font-size: 18px; font-weight: bold; }
+    #sendBtn:disabled { background: #555; cursor: not-allowed; }
+    .foot { text-align: center; color: var(--muted); font-size: 12px; margin-top: 8px; }
+
+    @media (max-width: 800px) {
+      aside { position: fixed; left: 0; top: 0; bottom: 0; z-index: 10; transform: translateX(-100%); transition: transform .2s; }
+      aside.open { transform: translateX(0); }
+      #menuBtn { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <!-- LOGIN -->
+  <div class="login hidden" id="loginView">
+    <div class="box">
+      <h2 style="margin-top:0">🎬 AI Video Editor</h2>
+      <div style="color:var(--muted)">Log in or create an account</div>
+      <input id="email" type="email" placeholder="Email" />
+      <input id="pass" type="password" placeholder="Password (at least 6 characters)" />
+      <button id="loginBtn">Login</button><button id="signupBtn">Sign up</button>
+      <div id="authMsg"></div>
+    </div>
+  </div>
+
+  <!-- APP -->
+  <div id="app" class="hidden">
+    <aside id="sidebar">
+      <div class="brand">🎬 AI Video Editor</div>
+      <button class="nav" id="newBtn">＋ New edit</button>
+      <button class="nav" id="searchBtn">🔍 Search</button>
+      <input id="searchBox" class="hidden" type="text" placeholder="Search your history..." />
+      <a class="nav hidden" id="adminLink" href="admin.html">🛡️ Admin portal</a>
+      <div class="sect">Recents</div>
+      <div id="recents"></div>
+      <button class="nav" id="helpBtn">❓ Help</button>
+      <div class="me">
+        <div id="meInfo"></div>
+        <button id="logoutBtn">Logout</button>
+      </div>
+    </aside>
+
+    <main>
+      <div id="banner" class="hidden"></div>
+      <header>
+        <button id="menuBtn">☰</button>
+        <div id="title">New edit</div>
+        <a id="planPill" href="index.html#plans">Free plan · Upgrade</a>
+      </header>
+
+      <div id="chat"><div class="col" id="msgs"></div></div>
+      <div id="helpView" class="hidden"><div class="col" id="helpBody"></div></div>
+
+      <div id="composerWrap">
+        <div id="composer">
+          <div id="attachChip" class="hidden"></div>
+          <textarea id="promptBox" rows="1" placeholder="Message me, or attach a video and describe the edit..."></textarea>
+          <div class="crow">
+            <button id="attachBtn" title="Attach a video">＋</button>
+            <input id="fileInput" type="file" accept="video/*" class="hidden" />
+            <button id="sendBtn" title="Send">↑</button>
+          </div>
+        </div>
+        <div class="foot">AI can make mistakes. Please check the final video.</div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const API = "http://127.0.0.1:8000";
+    const $ = (id) => document.getElementById(id);
+    let token = null;
+    try { token = localStorage.getItem("token"); } catch (e) {}
+    const authHeaders = () => (token ? { Authorization: "Bearer " + token } : {});
+
+    let current = { savedName: null, localUrl: null, name: "", firstSent: false, busy: false, uploading: false };
+    let historyItems = [];
+    let activeId = null;
+    const chatHistory = [];
+
+    function el(tag, cls, text) {
+      const n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text !== undefined) n.textContent = text;
+      return n;
+    }
+    function fmt(ts) { return new Date(ts * 1000).toLocaleString(); }
+
+    async function api(path, opts) {
+      opts = opts || {};
+      opts.headers = Object.assign({}, authHeaders(), opts.headers || {});
+      const res = await fetch(API + path, opts);
+      if (res.status === 401) { forgetLogin(); throw new Error("login"); }
+      let data = null;
+      try { data = await res.json(); } catch (e) {}
+      return { ok: res.ok, status: res.status, data: data };
+    }
+
+    // ---------- login ----------
+    function showLogin() { $("loginView").classList.remove("hidden"); $("app").classList.add("hidden"); }
+    function forgetLogin() {
+      token = null;
+      try { localStorage.removeItem("token"); } catch (e) {}
+      showLogin();
+    }
+    async function doAuth(path) {
+      $("authMsg").textContent = "⏳ ...";
+      try {
+        const res = await fetch(API + path, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: $("email").value, password: $("pass").value }),
+        });
+        const data = await res.json();
+        if (!res.ok) { $("authMsg").textContent = "❌ " + (typeof data.detail === "string" ? data.detail : "Enter a valid email and password"); return; }
+        token = data.token;
+        try { localStorage.setItem("token", token); } catch (e) {}
+        $("pass").value = ""; $("authMsg").textContent = "";
+        enterApp();
+      } catch (e) {
+        $("authMsg").textContent = "❌ Could not connect to the backend. Is the server running?";
+      }
+    }
+    $("loginBtn").addEventListener("click", () => doAuth("/login"));
+    $("signupBtn").addEventListener("click", () => doAuth("/signup"));
+    $("logoutBtn").addEventListener("click", async () => {
+      try { await fetch(API + "/logout", { method: "POST", headers: authHeaders() }); } catch (e) {}
+      forgetLogin();
+    });
+
+    async function enterApp() {
+      $("loginView").classList.add("hidden");
+      $("app").classList.remove("hidden");
+      newEdit();
+      loadBanner();
+      loadPlan();
+      loadHistory();
+      try {
+        const r = await api("/admin/me");
+        if (r.ok) $("adminLink").classList.remove("hidden");
+      } catch (e) {}
+    }
+
+    async function loadPlan() {
+      try {
+        const r = await api("/plan");
+        if (!r.ok) return;
+        const p = r.data;
+        $("meInfo").textContent = "👤 " + p.email;
+        $("planPill").textContent = (p.plan === "pro" ? "⭐ Pro" : "Free") + " plan · " + p.used_today + "/" + p.edits_per_day + " today" + (p.plan === "pro" ? " · Extend" : " · Upgrade");
+      } catch (e) {}
+    }
+
+    // ---------- sidebar / history ----------
+    function renderRecents() {
+      const box = $("recents");
+      box.textContent = "";
+      const q = $("searchBox").value.trim().toLowerCase();
+      const items = historyItems.filter((h) => !q || h.label.toLowerCase().includes(q) || h.original_name.toLowerCase().includes(q));
+      if (!items.length) { box.appendChild(el("div", "sect", q ? "Nothing found" : "No edits yet")); return; }
+      items.forEach((h) => {
+        const row = el("div", "ritem" + (h.id === activeId ? " active" : ""));
+        row.appendChild(el("span", "t", h.label));
+        const del = el("button", "", "✕");
+        del.title = "Hatao";
+        del.addEventListener("click", async (ev) => {
+          ev.stopPropagation();
+          await api("/history/" + h.id, { method: "DELETE" });
+          if (activeId === h.id) newEdit();
+          loadHistory();
+        });
+        row.appendChild(del);
+        row.addEventListener("click", () => viewHistory(h));
+        box.appendChild(row);
+      });
+    }
+    async function loadHistory() {
+      try {
+        const r = await api("/history");
+        if (r.ok) { historyItems = r.data; renderRecents(); }
+      } catch (e) {}
+    }
+    $("searchBtn").addEventListener("click", () => {
+      $("searchBox").classList.toggle("hidden");
+      if (!$("searchBox").classList.contains("hidden")) $("searchBox").focus();
+      else { $("searchBox").value = ""; renderRecents(); }
+    });
+    $("searchBox").addEventListener("input", renderRecents);
+    $("menuBtn").addEventListener("click", () => $("sidebar").classList.toggle("open"));
+
+    // ---------- chat helpers ----------
+    function scrollDown() { $("chat").scrollTop = $("chat").scrollHeight; }
+    function addMsg(who) {
+      const row = el("div", "msg " + who);
+      const b = el("div", "bubble");
+      row.appendChild(b);
+      $("msgs").appendChild(row);
+      scrollDown();
+      return b;
+    }
+    function videoBlock(url, filename) {
+      const wrap = el("div");
+      const v = document.createElement("video");
+      v.controls = true; v.src = url;
+      const a = el("a", "dl", "⬇️ Download MP4");
+      a.href = url; a.setAttribute("download", filename || "video.mp4");
+      wrap.append(v, a);
+      return wrap;
+    }
+
+    function showEmpty() {
+      const e = el("div"); e.id = "empty";
+      e.append(el("h2", "", "How can I help?"), el("p", "", "Chat with me, or attach a video with ＋ and describe the edit."));
+      const chips = el("div", "chips");
+      ["What can you do?", "make it cinematic and add subtitles", "make a reel and add music", "How much does Pro cost?"].forEach((t) => {
+        const b = el("button", "", t);
+        b.addEventListener("click", () => { $("promptBox").value = t; $("promptBox").focus(); });
+        chips.appendChild(b);
+      });
+      e.appendChild(chips);
+      $("msgs").appendChild(e);
+    }
+
+    function newEdit() {
+      hideHelp();
+      chatHistory.length = 0;
+      if (current.localUrl) { try { URL.revokeObjectURL(current.localUrl); } catch (e) {} }
+      current = { savedName: null, localUrl: null, name: "", firstSent: false, busy: false, uploading: false };
+      activeId = null;
+      $("msgs").textContent = "";
+      $("title").textContent = "New edit";
+      $("promptBox").value = "";
+      $("fileInput").value = "";
+      $("attachChip").classList.add("hidden");
+      $("sendBtn").disabled = false;
+      showEmpty();
+      renderRecents();
+      $("sidebar").classList.remove("open");
+    }
+    $("newBtn").addEventListener("click", newEdit);
+
+    function viewHistory(h) {
+      hideHelp();
+      activeId = h.id;
+      current = { savedName: null, localUrl: null, name: "", firstSent: false, busy: false, uploading: false };
+      $("msgs").textContent = "";
+      $("title").textContent = h.label;
+      const u = addMsg("user");
+      u.textContent = h.label;
+      u.appendChild(el("div", "sm", "🎞️ " + h.original_name + " • " + fmt(h.created_at)));
+      const a = addMsg("ai");
+      a.textContent = "Here is your edited video:";
+      a.appendChild(videoBlock(API + "/output/" + h.output, h.output));
+      renderRecents();
+      $("sidebar").classList.remove("open");
+    }
+
+    // ---------- attach + upload ----------
+    $("attachBtn").addEventListener("click", () => $("fileInput").click());
+    function setChip(text, canRemove) {
+      const chip = $("attachChip");
+      chip.classList.remove("hidden");
+      chip.textContent = text + " ";
+      if (canRemove) {
+        const x = el("button", "", "✕");
+        x.addEventListener("click", () => {
+          current.savedName = null; current.name = ""; current.firstSent = false;
+          $("fileInput").value = ""; chip.classList.add("hidden");
+        });
+        chip.appendChild(x);
+      }
+    }
+    $("fileInput").addEventListener("change", async () => {
+      const file = $("fileInput").files[0];
+      if (!file) return;
+      if (current.localUrl) { try { URL.revokeObjectURL(current.localUrl); } catch (e) {} }
+      current.localUrl = URL.createObjectURL(file);
+      current.name = file.name;
+      current.savedName = null;
+      current.firstSent = false;
+      current.uploading = true;
+      setChip("⏳ Uploading: " + file.name, false);
+      const fd = new FormData();
+      fd.append("file", file);
+      try {
+        const res = await fetch(API + "/upload", { method: "POST", body: fd, headers: authHeaders() });
+        if (res.status === 401) { forgetLogin(); return; }
+        const data = await res.json();
+        if (!res.ok) {
+          setChip("❌ " + (typeof data.detail === "string" ? data.detail : "Upload failed"), true);
+        } else {
+          current.savedName = data.saved_as;
+          setChip("✅ " + file.name + " (" + data.size_mb + " MB)", true);
+        }
+      } catch (e) {
+        setChip("❌ Could not connect to the backend.", true);
+      }
+      current.uploading = false;
+    });
+
+    // ---------- chat without a video ----------
+    function looksLikeEdit(text) {
+      const t = text.trim();
+      if (/\?|^(what|how|why|which|who|can you|could you|kya|kaise|kyu|kyun|kaun)\b/i.test(t)) return false;
+      return /\b(cinematic|vlog|reels?|shorts?|documentary|subtitles?|captions?|silence|silent|music|trim)\b|\d+\s*(sec|second|seconds|minute|min)\b/i.test(t);
+    }
+    async function sendChat(prompt) {
+      if (!$("msgs").querySelector(".msg")) $("msgs").textContent = "";
+      const u = addMsg("user");
+      u.textContent = prompt;
+      $("promptBox").value = "";
+      $("promptBox").style.height = "auto";
+      if ($("title").textContent === "New edit") $("title").textContent = prompt.length > 50 ? prompt.slice(0, 50) + "…" : prompt;
+      const a = addMsg("ai");
+      if (looksLikeEdit(prompt)) {
+        a.textContent = "To edit a video, attach it first with the ＋ button below. Then send this message again and I will apply it.";
+        scrollDown();
+        return;
+      }
+      current.busy = true;
+      $("sendBtn").disabled = true;
+      a.textContent = "⏳ Thinking...";
+      try {
+        const r = await api("/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: prompt, history: chatHistory.slice(-8) }),
+        });
+        if (r.ok) {
+          a.textContent = r.data.reply;
+          chatHistory.push({ role: "user", text: prompt }, { role: "assistant", text: r.data.reply });
+        } else {
+          const d = r.data || {};
+          a.textContent = "❌ " + (typeof d.detail === "string" ? d.detail : "Could not get a reply");
+        }
+      } catch (e) {
+        if (e.message !== "login") a.textContent = "❌ Could not connect to the backend.";
+      }
+      current.busy = false;
+      $("sendBtn").disabled = false;
+      scrollDown();
+    }
+
+    // ---------- send ----------
+    async function send() {
+      if (current.busy || current.uploading) return;
+      const prompt = $("promptBox").value.trim();
+      if (!prompt) { $("promptBox").focus(); return; }
+      if (!current.savedName) { sendChat(prompt); return; }
+
+      if (!$("msgs").querySelector(".msg")) $("msgs").textContent = "";
+      const u = addMsg("user");
+      u.textContent = prompt;
+      if (!current.firstSent && current.localUrl) {
+        const v = document.createElement("video");
+        v.controls = true; v.src = current.localUrl;
+        u.appendChild(v);
+        u.appendChild(el("div", "sm", "🎞️ " + current.name));
+        current.firstSent = true;
+        $("title").textContent = prompt.length > 50 ? prompt.slice(0, 50) + "…" : prompt;
+      }
+      $("promptBox").value = "";
+      $("promptBox").style.height = "auto";
+
+      const a = addMsg("ai");
+      const started = Date.now();
+      a.textContent = "⏳ Editing... 0s";
+      const timer = setInterval(() => {
+        a.textContent = "⏳ Editing... " + Math.round((Date.now() - started) / 1000) + "s (this can take 1-5 minutes, please keep this page open)";
+      }, 1000);
+
+      current.busy = true;
+      $("sendBtn").disabled = true;
+      try {
+        const params = new URLSearchParams({ saved_name: current.savedName, prompt: prompt });
+        const r = await api("/prompt_edit?" + params.toString(), { method: "POST" });
+        clearInterval(timer);
+        a.textContent = "";
+        if (!r.ok) {
+          const d = r.data || {};
+          a.textContent = "❌ " + (typeof d.detail === "string" ? d.detail : (d.error || "Edit failed"));
+          if (r.status === 429 || r.status === 403) {
+            const up = el("a", "dl", "⭐ Upgrade");
+            up.href = "index.html#plans";
+            a.appendChild(document.createElement("br"));
+            a.appendChild(up);
+          }
+        } else {
+          const d = r.data;
+          const un = d.understood || {};
+          let t = "Done! ✅\\nI understood (" + (un.source || "?") + "): " + (un.style || "") + (un.subtitles ? ", subtitles" : "") +
+            (un.cut_silence ? ", silence removed" : "") + (un.music ? ", music" : "") + (un.trim_sec ? ", length " + un.trim_sec + " sec" : "");
+          a.textContent = t.replace(/\\n/g, "\n");
+          a.appendChild(videoBlock(API + "/output/" + d.output, d.output));
+          if (d.silence_removed_sec) a.appendChild(el("div", "sm", "Silence removed: " + d.silence_removed_sec + " sec"));
+        }
+      } catch (e) {
+        clearInterval(timer);
+        if (e.message !== "login") a.textContent = "❌ Could not connect to the backend. Is the server running?";
+      }
+      current.busy = false;
+      $("sendBtn").disabled = false;
+      scrollDown();
+      loadHistory();
+      loadPlan();
+    }
+    $("sendBtn").addEventListener("click", send);
+    $("promptBox").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
+    });
+    $("promptBox").addEventListener("input", () => {
+      const p = $("promptBox");
+      p.style.height = "auto";
+      p.style.height = Math.min(p.scrollHeight, 160) + "px";
+    });
+
+    async function loadBanner() {
+      try {
+        const res = await fetch(API + "/public/config");
+        const d = await res.json();
+        const b = $("banner");
+        if (d.banner) { b.textContent = "📢 " + d.banner; b.classList.remove("hidden"); }
+        else b.classList.add("hidden");
+      } catch (e) {}
+    }
+
+    // ---------- help / support ----------
+    function showHelp() {
+      $("chat").classList.add("hidden");
+      $("composerWrap").classList.add("hidden");
+      $("helpView").classList.remove("hidden");
+      $("title").textContent = "Help";
+      $("sidebar").classList.remove("open");
+      helpHome();
+    }
+    function hideHelp() {
+      $("helpView").classList.add("hidden");
+      $("chat").classList.remove("hidden");
+      $("composerWrap").classList.remove("hidden");
+    }
+    $("helpBtn").addEventListener("click", showHelp);
+
+    async function helpHome() {
+      const body = $("helpBody");
+      body.textContent = "";
+      body.appendChild(el("h2", "", "Help & support"));
+      body.appendChild(el("div", "sm", "Describe your problem and we will look into it. You get a complaint number right away, and our reply appears here and by email."));
+
+      const form = el("div", "hcard");
+      form.appendChild(el("div", "", "New complaint"));
+      const subj = el("input");
+      subj.type = "text"; subj.maxLength = 100;
+      subj.placeholder = "Subject (e.g. Payment not activated)";
+      const msg = el("textarea");
+      msg.rows = 5; msg.maxLength = 2000;
+      msg.placeholder = "Describe your problem...";
+      const status = el("div", "sm");
+      const btn = el("button", "hbtn", "Submit complaint");
+      btn.addEventListener("click", async () => {
+        status.textContent = "⏳ Sending...";
+        try {
+          const r = await api("/support/tickets", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ subject: subj.value, message: msg.value }),
+          });
+          if (!r.ok) {
+            status.textContent = "❌ " + ((r.data && typeof r.data.detail === "string") ? r.data.detail : "Please fill in both fields");
+            return;
+          }
+          showTicket(r.data.id, true);
+        } catch (e) {
+          if (e.message !== "login") status.textContent = "❌ Could not connect to the backend.";
+        }
+      });
+      form.append(subj, msg, btn, status);
+      body.appendChild(form);
+
+      body.appendChild(el("h3", "", "My complaints"));
+      try {
+        const r = await api("/support/tickets");
+        if (!r.ok || !r.data.length) { body.appendChild(el("div", "sm", "No complaints yet.")); return; }
+        r.data.forEach((t) => {
+          const card = el("div", "hcard tk");
+          const title = el("div", "", t.number + " — " + t.subject);
+          title.appendChild(el("span", "spill " + t.status, t.status === "open" ? "waiting for us" : t.status));
+          card.append(title, el("div", "sm", "Updated " + fmt(t.updated_at)));
+          card.addEventListener("click", () => showTicket(t.id, false));
+          body.appendChild(card);
+        });
+      } catch (e) {}
+    }
+
+    async function showTicket(id, fresh) {
+      const r = await api("/support/tickets/" + id);
+      const body = $("helpBody");
+      body.textContent = "";
+      const back = el("button", "hbtn", "← Back");
+      back.addEventListener("click", helpHome);
+      body.appendChild(back);
+      if (!r.ok) { body.appendChild(el("div", "sm", "Could not load this complaint.")); return; }
+      const t = r.data;
+      const h2 = el("h2", "", t.number + " — " + t.subject);
+      h2.appendChild(el("span", "spill " + t.status, t.status === "open" ? "waiting for us" : t.status));
+      body.appendChild(h2);
+      if (fresh) body.appendChild(el("div", "hcard", "✅ Complaint submitted. Your complaint number is " + t.number + ". Keep it for reference."));
+      t.messages.forEach((m) => {
+        const label = m.sender === "user" ? "You" : (m.sender === "staff" ? "Support team" : "Automatic reply");
+        const b = el("div", "tm " + m.sender);
+        b.appendChild(el("div", "sm", label + " • " + fmt(m.created_at)));
+        b.appendChild(document.createTextNode(m.text));
+        body.appendChild(b);
+      });
+      const form = el("div", "hcard");
+      const ta = el("textarea");
+      ta.rows = 3; ta.maxLength = 2000;
+      ta.placeholder = t.status === "closed" ? "Write here to reopen this complaint..." : "Write a reply...";
+      const note = el("div", "sm");
+      const send = el("button", "hbtn", "Send reply");
+      send.addEventListener("click", async () => {
+        const res = await api("/support/tickets/" + id + "/reply", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: ta.value }),
+        });
+        if (res.ok) showTicket(id, false);
+        else note.textContent = "❌ " + ((res.data && typeof res.data.detail === "string") ? res.data.detail : "Message is empty");
+      });
+      form.append(ta, send, note);
+      body.appendChild(form);
+    }
+
+    // ---------- start ----------
+    (async function start() {
+      if (!token) { showLogin(); return; }
+      try {
+        const r = await api("/plan");
+        if (r.ok) enterApp();
+      } catch (e) {
+        if (e.message !== "login") {
+          showLogin();
+          $("authMsg").textContent = "❌ Could not connect to the backend. Is the server running?";
+        }
+      }
+    })();
+  </script>
+</body>
+</html>
